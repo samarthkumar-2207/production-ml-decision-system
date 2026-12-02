@@ -170,11 +170,11 @@ def validate_usage(path: str | Path) -> pd.DataFrame:
         )
 
         print(
-            "WARNING: Found "
-            f"{duplicate_groups} duplicate customer-month groups "
-            f"covering {duplicate_rows} rows. "
-            "No records were removed."
-        )
+    "WARNING: Found "
+    f"{duplicate_groups} duplicate customer-month groups "
+    f"covering {duplicate_rows} rows. "
+    "Duplicate handling is deferred to clean_usage_data()."
+)
 
     return dataframe
 
