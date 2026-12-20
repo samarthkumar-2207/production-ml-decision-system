@@ -169,8 +169,6 @@ def attach_historical_usage(
 
     return merged
 
-
-
 def calculate_usage_features(
     snapshots: pd.DataFrame,
 ) -> pd.DataFrame:
@@ -181,8 +179,7 @@ def calculate_usage_features(
     for column in USAGE_NUMERIC_COLUMNS:
         current = featured[f"{column}_current"]
         previous = featured[f"{column}_m1"]
-        two_months_ago = featured[f"{column}_m2"]
-
+        
         featured[f"{column}_3m_avg"] = featured[
             [
                 f"{column}_current",
@@ -200,7 +197,6 @@ def calculate_usage_features(
     )
 
     return featured
-
 
 def calculate_tenure(
     snapshots: pd.DataFrame,
@@ -245,8 +241,6 @@ def add_churn_target(
 
     return featured
 
-
-
 def normalize_plan_tier(
     subscriptions: pd.DataFrame,
 ) -> pd.DataFrame:
@@ -263,8 +257,6 @@ def normalize_plan_tier(
     )
 
     return subscriptions
-
-
 
 def build_feature_dataset(
     subscriptions: pd.DataFrame,
@@ -301,6 +293,3 @@ def build_feature_dataset(
     featured = add_churn_target(featured)
 
     return featured
-
-
-

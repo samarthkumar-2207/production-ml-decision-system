@@ -509,7 +509,7 @@ def test_builds_complete_feature_dataset():
     assert august["workouts_completed_current"] == 8
     assert august["workouts_completed_m1"] == 4
     assert august["workouts_completed_mom_change"] == 4
-    assert august["workouts_completed_3m_avg"] != august["workouts_completed_3m_avg"]
+    assert pd.isna(august["workouts_completed_3m_avg"])
 
     # The first snapshot has no previous-month usage.
     july = featured.loc[

@@ -1,8 +1,6 @@
 
 import pandas as pd
 
-from sklearn.compose import ColumnTransformer
-
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -110,10 +108,45 @@ def evaluate_classifier(
     threshold: float = 0.5,
 ) -> dict:
 
-    if not 0 < threshold < 1:
-        raise ValueError("Threshold must be between 0 and 1.")
+    if (
+    not isinstance(threshold, (int, float))
+    or isinstance(threshold, bool)
+    or not pd.notna(threshold)
+    or not 0 <= threshold <= 1
+):
+        raise ValueError(
+        "Threshold must be a finite number between 0 and 1 (inclusive)."
+    )
 
-    probabilities = model.predict_proba(X)[:, 1]
+    if len(X) == 0 or len(y) == 0:
+        raise ValueError("Evaluation data cannot be empty.")
+
+    if len(X) != len(y):
+        raise ValueError(
+            "X and y must contain the same number of rows."
+        )
+
+    if y.isna().any():
+       raise ValueError("Evaluation target contains missing values.")
+
+    if not y.isin([0, 1]).all():
+       raise ValueError("Evaluation target must contain only 0 and 1.")
+
+    if y.nunique() != 2:
+       raise ValueError(
+        "Evaluation data must contain both classes (0 and 1)."
+    )
+
+    classes = list(model.classes_)
+
+    if 1 not in classes:
+        raise ValueError(
+            "Model must support positive class 1."
+        )
+
+    positive_class_index = classes.index(1)
+
+    probabilities = model.predict_proba(X)[:, positive_class_index]
 
     predictions = (probabilities >= threshold).astype(int)
 

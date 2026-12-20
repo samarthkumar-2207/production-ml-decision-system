@@ -59,3 +59,40 @@ def test_split_by_time_rejects_unexpected_months():
 
     with pytest.raises(ValueError, match="Unexpected snapshot months"):
         split_by_time(featured)
+
+
+def test_split_by_time_rejects_missing_snapshot_month():
+    featured = make_dataset()
+    featured.loc[0, "snapshot_month"] = pd.NaT
+
+    with pytest.raises(ValueError, match="snapshot_month contains missing values"):
+        split_by_time(featured)
+
+
+def test_split_by_time_rejects_empty_split():
+    featured = make_dataset()
+
+    validation_mask = featured["snapshot_month"].between(
+        pd.Period("2025-07", freq="M"),
+        pd.Period("2025-09", freq="M"),
+    )
+
+    featured.loc[validation_mask, "has_current_usage"] = False
+
+    with pytest.raises(ValueError, match="One or more data splits are empty"):
+        split_by_time(featured)
+
+def test_split_by_time_does_not_modify_original_dataset():
+    featured = make_dataset()
+    original = featured.copy(deep=True)
+
+    split_by_time(featured)
+
+    pd.testing.assert_frame_equal(featured, original)
+
+def test_split_by_time_rejects_invalid_snapshot_month_type():
+    featured = make_dataset()
+    featured["snapshot_month"] = featured["snapshot_month"].astype(str)
+
+    with pytest.raises(ValueError, match="monthly Period"):
+        split_by_time(featured)

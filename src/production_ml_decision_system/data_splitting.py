@@ -19,6 +19,18 @@ def split_by_time(
             f"Missing required columns: {sorted(missing_columns)}"
         )
 
+    snapshot_dtype = featured["snapshot_month"].dtype
+
+    if not isinstance(snapshot_dtype, pd.PeriodDtype):
+        raise ValueError(
+            "snapshot_month must use monthly Period values."
+        )
+
+    if not isinstance(snapshot_dtype.freq, pd.offsets.MonthEnd):
+       raise ValueError(
+        "snapshot_month must use monthly Period values."
+    )
+
     eligible = featured.loc[
         featured["has_current_usage"]
     ].copy()

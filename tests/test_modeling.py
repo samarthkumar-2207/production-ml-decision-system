@@ -1,4 +1,4 @@
-
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -122,3 +122,145 @@ def test_logistic_regression_pipeline_and_evaluation():
         + metrics["false_negatives"]
         + metrics["true_positives"]
     ) == len(validation)
+
+def test_evaluate_classifier_rejects_single_class_labels():
+    train = make_dataset(20)
+
+    X_train, y_train = separate_features_target(train)
+
+    model = build_logistic_regression_pipeline()
+    model.fit(X_train, y_train)
+
+    X_val = X_train.iloc[:4]
+    y_val = pd.Series([0, 0, 0, 0])
+
+    with pytest.raises(ValueError, match="both classes"):
+        evaluate_classifier(model, X_val, y_val)
+
+
+def test_evaluate_classifier_rejects_missing_target_values():
+    train = make_dataset(20)
+    X_train, y_train = separate_features_target(train)
+
+    model = build_logistic_regression_pipeline()
+    model.fit(X_train, y_train)
+
+    X_val = X_train.iloc[:4]
+    y_val = pd.Series([0, 1, np.nan, 1])
+
+    with pytest.raises(ValueError, match="missing values"):
+        evaluate_classifier(model, X_val, y_val)
+
+
+def test_evaluate_classifier_rejects_invalid_target_values():
+    train = make_dataset(20)
+    X_train, y_train = separate_features_target(train)
+
+    model = build_logistic_regression_pipeline()
+    model.fit(X_train, y_train)
+
+    X_val = X_train.iloc[:4]
+    y_val = pd.Series([0, 1, 2, 1])
+
+    with pytest.raises(ValueError, match="only 0 and 1"):
+        evaluate_classifier(model, X_val, y_val)
+
+
+def test_evaluate_classifier_rejects_mismatched_lengths():
+    train = make_dataset(20)
+
+    X_train, y_train = separate_features_target(train)
+
+    model = build_logistic_regression_pipeline()
+    model.fit(X_train, y_train)
+
+    X_val = X_train.iloc[:4]
+    y_val = pd.Series([0, 1, 0])
+
+    with pytest.raises(ValueError, match="same number of rows"):
+        evaluate_classifier(model, X_val, y_val)
+
+def test_evaluate_classifier_rejects_empty_data():
+    train = make_dataset(20)
+
+    X_train, y_train = separate_features_target(train)
+
+    model = build_logistic_regression_pipeline()
+    model.fit(X_train, y_train)
+
+    X_val = X_train.iloc[:0]
+    y_val = y_train.iloc[:0]
+
+    with pytest.raises(ValueError, match="empty"):
+        evaluate_classifier(model, X_val, y_val)
+
+def test_evaluate_classifier_uses_probability_for_class_one():
+    class MockModel:
+        classes_ = [1, 0]
+
+        def predict_proba(self, X):
+          return np.array([
+        [0.1, 0.9],
+        [0.8, 0.2],
+        [0.2, 0.8],
+        [0.9, 0.1],
+    ])
+
+    X = pd.DataFrame({"feature": [1, 2, 3, 4]})
+    y = pd.Series([0, 1, 0, 1])
+
+    metrics = evaluate_classifier(
+        MockModel(),
+        X,
+        y,
+        threshold=0.5,
+    )
+
+    assert metrics["precision"] == 1.0
+    assert metrics["recall"] == 1.0
+    assert metrics["f1"] == 1.0
+    assert metrics["roc_auc"] == 1.0
+    assert metrics["pr_auc"] == 1.0
+
+@pytest.mark.parametrize("threshold", [0, 1])
+def test_evaluate_classifier_accepts_boundary_thresholds(threshold):
+    train = make_dataset(20)
+
+    X_train, y_train = separate_features_target(train)
+
+    model = build_logistic_regression_pipeline()
+    model.fit(X_train, y_train)
+
+    X_val, y_val = separate_features_target(make_dataset(8))
+
+    metrics = evaluate_classifier(
+        model,
+        X_val,
+        y_val,
+        threshold=threshold,
+    )
+
+    assert metrics["threshold"] == threshold
+
+
+@pytest.mark.parametrize(
+    "threshold",
+    [-0.1, 1.1, np.nan, "invalid", True, False]
+)
+def test_evaluate_classifier_rejects_invalid_thresholds(threshold):
+    train = make_dataset(20)
+
+    X_train, y_train = separate_features_target(train)
+
+    model = build_logistic_regression_pipeline()
+    model.fit(X_train, y_train)
+
+    X_val, y_val = separate_features_target(make_dataset(8))
+
+    with pytest.raises(ValueError, match="Threshold"):
+        evaluate_classifier(
+            model,
+            X_val,
+            y_val,
+            threshold=threshold,
+        )

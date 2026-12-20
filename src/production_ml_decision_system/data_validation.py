@@ -54,7 +54,6 @@ def validate_columns(
             f"Unexpected columns: {sorted(unexpected)}."
         )
 
-
 def validate_subscriptions(path: str | Path) -> pd.DataFrame:
     """Load and validate subscription records."""
     dataframe = pd.read_csv(path)
@@ -64,7 +63,6 @@ def validate_subscriptions(path: str | Path) -> pd.DataFrame:
         SUBSCRIPTION_COLUMNS,
         "subscriptions",
     )
-
     if dataframe["customer_id"].isna().any():
         raise ValueError("Missing customer_id in subscriptions.")
 
@@ -73,9 +71,6 @@ def validate_subscriptions(path: str | Path) -> pd.DataFrame:
 
     if not pd.api.types.is_numeric_dtype(dataframe["customer_id"]):
         raise ValueError("Subscription customer_id must be numeric.")
-
-    if dataframe["customer_id"].isna().any():
-        raise ValueError("Missing customer_id in subscriptions.")
 
     if not set(dataframe["churned"].dropna().unique()).issubset(
         {"yes", "no"}
@@ -115,13 +110,15 @@ def validate_subscriptions(path: str | Path) -> pd.DataFrame:
     if dataframe["monthly_price"].isna().any():
         raise ValueError("Missing monthly_price.")
 
-    if (
-        pd.to_numeric(dataframe["monthly_price"], errors="raise") < 0
-    ).any():
+    dataframe["monthly_price"] = pd.to_numeric(
+        dataframe["monthly_price"],
+        errors="raise",
+    )
+
+    if (dataframe["monthly_price"] < 0).any():
         raise ValueError("Negative monthly_price.")
 
     return dataframe
-
 
 def validate_usage(path: str | Path) -> pd.DataFrame:
     """Load and validate usage records without removing duplicates."""
@@ -139,18 +136,27 @@ def validate_usage(path: str | Path) -> pd.DataFrame:
     if not pd.api.types.is_numeric_dtype(dataframe["customer_id"]):
         raise ValueError("Usage customer_id must be numeric.")
 
-    dataframe["month"] = pd.PeriodIndex(
-        dataframe["month"],
-        freq="M",
-    )
+    if dataframe["month"].isna().any():
+        raise ValueError("Missing month in usage.")
 
+    dataframe["month"] = pd.PeriodIndex(
+    dataframe["month"],
+    freq="M",
+   )
     for column in USAGE_NUMERIC_COLUMNS:
         dataframe[column] = pd.to_numeric(
             dataframe[column],
             errors="raise",
         )
 
-        # Missing minutes_active is allowed; negative values are not.
+        # Missing values are allowed, but infinite values are not.
+        if not dataframe[column].dropna().map(
+            lambda value: pd.notna(value) and abs(value) != float("inf")
+        ).all():
+            raise ValueError(
+                f"Non-finite values found in usage.{column}."
+            )
+
         if (dataframe[column].dropna() < 0).any():
             raise ValueError(
                 f"Negative values found in usage.{column}."
